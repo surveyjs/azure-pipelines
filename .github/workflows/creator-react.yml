@@ -1,5 +1,5 @@
 # Port of templates/creator/react/test.yml (keep in sync while it lives), without its "SCR Update"
-# job: the library pipeline never runs it (no SCR_UPDATE in the creator stages).
+# job: SCR Update is a job of the graph (creator.yml, library.yml never runs it).
 # Unlike Azure, E2E, SCR and SCR Legacy run in two Playwright shards each - one job per shard.
 name: Creator React Test
 
@@ -7,7 +7,7 @@ on:
   workflow_call:
     inputs:
       creator-ref:
-        description: survey-creator ref - the branch the library PR targets
+        description: survey-creator ref; empty = the triggering commit (own repo) or the default branch
         type: string
         default: ""
       creator-pr:
@@ -32,7 +32,7 @@ defaults:
     shell: bash --noprofile --norc {0}
 
 # The JUnit reports keep the failed attempts of flaky tests (<flakyFailure>) - publish-test-results
-# hands those tests over to the test card of the run (the result job of library.yml).
+# hands those tests over to the test card of the run (the result job of the graph).
 env:
   PLAYWRIGHT_JUNIT_INCLUDE_RETRIES: "1"
 

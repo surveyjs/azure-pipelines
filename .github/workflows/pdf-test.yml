@@ -5,7 +5,7 @@ on:
   workflow_call:
     inputs:
       pdf-ref:
-        description: survey-pdf ref - the branch the library PR targets
+        description: survey-pdf ref; empty = the triggering commit (own repo) or the default branch
         type: string
         default: ""
       pdf-pr:

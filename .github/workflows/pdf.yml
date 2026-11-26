@@ -1,0 +1,87 @@
+# The survey-pdf CI run. survey-pdf's .github/workflows/pdf.yml holds only what GitHub reads from
+# the repository itself - triggers, token permissions, concurrency - and calls this workflow from
+# its only job, CI, as the Azure pipeline extended pdf.yml@azurepipelines. A port of
+# azure-pipelines' pdf.yml (keep in sync while it lives), shaped as library.yml: result is the
+# single required status check, "CI / result", and makes the test card of the run. Not ported: the
+# Build job of the stage - its artifact (store: true) is downloaded by nothing - and Staging and
+# Backport, which follow library.yml's sub-projects B and C. The Azure pipeline parses no commit
+# message, so [scr_update] skips nothing here.
+name: PDF
+
+on: workflow_call
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  lint:
+    name: Lint
+    # The marker the l10n, docs and release commits carry - the one the Azure pipeline honours.
+    # Not [skip ci]: that would also skip tagged-release.yml on the release tag.
+    if: ${{ !contains(github.event.head_commit.message, '[azurepipelines skip]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Install
+        uses: surveyjs/azure-pipelines/.github/actions/npm-install@gha-migration
+        with:
+          directories: .
+          cache: survey-pdf
+          # eslint-plugin-surveyjs comes from a git URL (surveyjs/eslint-surveyjs): take its tip
+          update: . eslint-plugin-surveyjs
+          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+      - name: Lint
+        run: npm run lint
+
+  # The gate of the graph, as in library.yml: it runs on every event - outside a PR its outputs are
+  # {} and "" - so the jobs after it are skipped only when it failed (a bad tag) or the run carries
+  # the marker.
+  options:
+    name: Options
+    if: ${{ !contains(github.event.head_commit.message, '[azurepipelines skip]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      pr_tags: ${{ steps.options.outputs.pr_tags }}
+    steps:
+      - id: options
+        uses: surveyjs/azure-pipelines/.github/actions/options@gha-migration
+
+  # The PDF stage: survey-pdf of the triggering commit (no pdf-ref), with survey-library of the
+  # branch the PR targets, or its companion PR from the LIBRARY tag.
+  pdf:
+    name: PDF
+    needs: options
+    uses: surveyjs/azure-pipelines/.github/workflows/pdf-test.yml@gha-migration
+    with:
+      library-ref: ${{ github.base_ref || github.ref_name }}
+      library-pr: ${{ fromJSON(needs.options.outputs.pr_tags || '{}').LIBRARY || '' }}
+    secrets: inherit
+
+  # The single required status check, "CI / result", as in library.yml: it needs every job above
+  # and reports on every run (always()). Then the test card of the run, from the reports of all the
+  # tests - after a red check too, never on a cancelled run, and a broken card leaves the check as
+  # it is.
+  result:
+    name: result
+    needs:
+      - lint
+      - options
+      - pdf
+    if: ${{ always() && !contains(github.event.head_commit.message, '[azurepipelines skip]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Result
+        uses: surveyjs/azure-pipelines/.github/actions/result@gha-migration
+        with:
+          needs: ${{ toJSON(needs) }}
+      - name: Test Results card
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: surveyjs/azure-pipelines/.github/actions/run-report@gha-migration

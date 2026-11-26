@@ -4,8 +4,9 @@ description: >
   templates. Reports the failed tests of the JUnit file as annotations (annotate_only: no checks
   permission, so it works on fork PRs too) and uploads the report as JUnit_<artifact-name>, with the
   title, the job status and the link to the screenshot diff page, for the test card of the run that
-  the result job of library.yml makes (run-report). Unlike Azure, a job writes no job summary
-  of its own, and the results directory goes up as an artifact only when the job has failed.
+  the result job of the graph (library.yml, creator.yml, ...) makes (run-report). Unlike Azure, a
+  job writes no job summary of its own, and the results directory goes up as an artifact only when
+  the job has failed.
   Playwright writes the failed attempts of a flaky test to the JUnit report (<flakyFailure> /
   <flakyError>) only with PLAYWRIGHT_JUNIT_INCLUDE_RETRIES=1, which the test workflows set; without
   it a flaky test looks passed. Call it with an `if` that keeps it running after a failed test step
@@ -85,7 +86,7 @@ runs:
         archive: false
         overwrite: true
         retention-days: 14
-    # The test card of library.yml (run-report) is made from these: every job, a green one too,
+    # The test card of the run (run-report) is made from these: every job, a green one too,
     # uploads its report with a meta.json - the title, the job status, the diff page. One folder
     # inside the artifact, named after it, keeps a download the same however many are fetched.
     - name: Stage the report for the test card
@@ -111,7 +112,7 @@ runs:
         if-no-files-found: ignore
         overwrite: true
         retention-days: 1
-    # Annotations only - the test card of the run is made by the result job of library.yml.
+    # Annotations only - the test card of the run is made by the result job of the graph.
     - name: Report the JUnit results
       if: always() && inputs.junit-file != ''
       uses: mikepenz/action-junit-report@v6

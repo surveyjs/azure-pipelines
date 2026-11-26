@@ -1,12 +1,12 @@
 # Port of templates/analytics/test.yml (keep in sync while it lives), without its "SCR Update"
-# job: the library pipeline never runs it (no SCR_UPDATE in the analytics stage).
+# job: SCR Update is a job of the graph (analytics.yml, library.yml never runs it).
 name: Analytics Test
 
 on:
   workflow_call:
     inputs:
       analytics-ref:
-        description: survey-analytics ref - the branch the library PR targets
+        description: survey-analytics ref; empty = the triggering commit (own repo) or the default branch
         type: string
         default: ""
       analytics-pr:
@@ -31,7 +31,7 @@ defaults:
     shell: bash --noprofile --norc {0}
 
 # The JUnit reports keep the failed attempts of flaky tests (<flakyFailure>) - publish-test-results
-# hands those tests over to the test card of the run (the result job of library.yml).
+# hands those tests over to the test card of the run (the result job of the graph).
 env:
   PLAYWRIGHT_JUNIT_INCLUDE_RETRIES: "1"
 

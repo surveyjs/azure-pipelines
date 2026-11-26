@@ -36,19 +36,65 @@ else
   printf '  skip  actionlint is not installed - inputs of internal calls are not checked\n'
 fi
 
-# SCR Update is a job of library.yml: library-react.yml only tests.
+# The graphs: one per product, each called by the only job, CI, of its repository's workflow.
+GRAPHS="library creator analytics pdf theme-adapter-demos"
+# job <graph> <id> - the job of .github/workflows/<graph>.yml, up to the next one.
+job() { sed -n "/^  $2:/,/^  [a-z]/p" ".github/workflows/$1.yml" 2>/dev/null; }
+# job_ids <graph> - the job ids of a graph, one a line, sorted.
+job_ids() {
+  awk '/^jobs:/ { on = 1; next } on && /^  [a-z0-9_-]+:[[:space:]]*$/ { sub(/^  /, ""); sub(/:.*/, ""); print }' \
+    ".github/workflows/$1.yml" 2>/dev/null | LC_ALL=C sort
+}
+# needs <graph> <id> - the needs of a job, one a line, sorted; a list in either YAML form.
+needs() {
+  job "$1" "$2" | awk '
+    /^    needs:/ { on = 1; sub(/^    needs:[[:space:]]*/, ""); gsub(/[][,]/, " ")
+      n = split($0, a, " "); for (i = 1; i <= n; i++) print a[i]; next }
+    on && /^      - / { sub(/^      - /, ""); print; next }
+    { on = 0 }' | LC_ALL=C sort
+}
+# step <graph> <job id> <uses> - the step of a job that uses the action, up to the next step.
+step() {
+  job "$1" "$2" | awk -v uses="$3" '
+    /^      - / { if (index(block, uses)) printf "%s", block; block = "" }
+    { block = block $0 "\n" }
+    END { if (index(block, uses)) printf "%s", block }'
+}
+# last_step <graph> <job id> - the last step of a job.
+last_step() { job "$1" "$2" | awk '/^      - / { s = "" } { s = s $0 "\n" } END { printf "%s", s }'; }
+
+for G in $GRAPHS; do
+  assert_eq "the graph $G.yml exists" "yes" "$([ -f ".github/workflows/$G.yml" ] && echo yes || echo no)"
+done
+
+# SCR Update is a job of the graph (library, creator, analytics): the test workflows only test.
 assert_eq "library-react.yml has no SCR Update job or input" "" \
   "$(grep -n '^  scr-update:\|^      scr-update:\|inputs\.scr-update' .github/workflows/library-react.yml)"
-assert_contains "SCR Update pushes only to a PR branch of this repository" \
-  "$(sed -n '/^  scr-update:/,/^  [a-z]/p' .github/workflows/library.yml 2>/dev/null | grep '^    if:')" \
-  "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository"
+for G in library creator analytics; do
+  assert_contains "$G.yml: SCR Update pushes only to a PR branch of this repository" \
+    "$(job "$G" scr-update | grep '^    if:')" \
+    "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository"
+done
 # The push starts a new run of the PR, and the caller's concurrency cancels this one: the push is
 # the last step, after the artifact upload, or that upload is lost.
-SCR_UPDATE_JOB="$(sed -n '/^  scr-update:/,/^  [a-z]/p' .github/workflows/library.yml 2>/dev/null)"
-assert_not_contains "SCR Update pushes - no SHADOW-OFF left in it" "$SCR_UPDATE_JOB" "SHADOW-OFF"
-assert_contains "SCR Update pushes in its last step" \
-  "$(printf '%s\n' "$SCR_UPDATE_JOB" | awk '/^      - name:/ { s = "" } { s = s $0 "\n" } END { printf "%s", s }')" \
-  'git push --no-verify origin "HEAD:$HEAD_REF"'
+assert_not_contains "library.yml: SCR Update pushes - no SHADOW-OFF left in it" "$(job library scr-update)" "SHADOW-OFF"
+assert_contains "library.yml: SCR Update pushes in its last step" \
+  "$(last_step library scr-update)" 'git push --no-verify origin "HEAD:$HEAD_REF"'
+# survey-creator and survey-analytics are in the shadow: their Azure pipelines push the baselines,
+# so the push of the GitHub run is commented out (# SHADOW-OFF:) until the switch.
+for G in creator analytics; do
+  assert_contains "$G.yml: SCR Update's last step is the push, off in the shadow" \
+    "$(last_step "$G" scr-update)" '# SHADOW-OFF: git push --no-verify origin "HEAD:$HEAD_REF"'
+  assert_eq "$G.yml: SCR Update pushes nothing in the shadow" "" \
+    "$(job "$G" scr-update | grep -n 'git push' | grep -v '# SHADOW-OFF: ')"
+  # The new baselines are what a shadow run is for. They are collected before the rebase onto the
+  # PR branch: when the Azure pipeline has pushed its own baselines first, the rebase conflicts on
+  # every screenshot whose pixels differ - and the artifact must not go with it.
+  CP_AT="$(job "$G" scr-update | grep -n 'cp "$F" "$RUNNER_TEMP/scr-update/$F"' | head -1 | cut -d: -f1)"
+  FETCH_AT="$(job "$G" scr-update | grep -n 'git fetch origin "$HEAD_REF"' | head -1 | cut -d: -f1)"
+  assert_eq "$G.yml: SCR Update collects the baselines before the rebase" "yes" \
+    "$([ -n "$CP_AT" ] && [ -n "$FETCH_AT" ] && [ "$CP_AT" -lt "$FETCH_AT" ] && echo yes || echo no)"
+done
 
 # The run's sidebar is one group, CI, with the leaf jobs in a flat list - the jobs of library.yml
 # that call their workflows are left out, only the check name carries them. So every leaf job names
@@ -75,12 +121,20 @@ UNNAMED="$(for F in .github/workflows/{library,creator}-{core,react,angular,vue,
 done)"
 assert_eq "every leaf job names its area (and framework)" "" "$UNNAMED"
 
-# library.yml calls every test workflow.
-for W in library-{core,react,angular,vue,js} creator-{core,react,angular,vue,js} \
-    analytics-test pdf-test theme-adapter-demos-test; do
-  assert_contains "library.yml calls $W.yml" \
-    "$(cat .github/workflows/library.yml 2>/dev/null)" "/.github/workflows/$W.yml@"
-done
+# Every graph calls the test workflows of its Azure pipeline: library.yml all of them.
+calls() {
+  local G="$1" W
+  shift
+  for W in "$@"; do
+    assert_contains "$G.yml calls $W.yml" "$(cat ".github/workflows/$G.yml" 2>/dev/null)" "/.github/workflows/$W.yml@"
+  done
+}
+calls library library-{core,react,angular,vue,js} creator-{core,react,angular,vue,js} \
+  analytics-test pdf-test theme-adapter-demos-test
+calls creator creator-{core,react,angular,vue,js} theme-adapter-demos-test
+calls analytics analytics-test
+calls pdf pdf-test
+calls theme-adapter-demos theme-adapter-demos-test
 
 # The long suites run in Playwright / Vitest shards, one job per shard. A shard job must not cancel
 # its sibling on failure, must name its shard in the check, and must upload under a name of its own:
@@ -140,39 +194,29 @@ for F in library-test creator-test afterparty library-scr-update; do
     "$([ -e ".github/workflows/$F.yml" ] && echo yes || echo no)"
 done
 
-# job <id> - the job of library.yml, up to the next one.
-job() { sed -n "/^  $1:/,/^  [a-z]/p" .github/workflows/library.yml 2>/dev/null; }
-# needs <id> - the needs of a job of library.yml, one a line, sorted; a list in either YAML form.
-needs() {
-  job "$1" | awk '
-    /^    needs:/ { on = 1; sub(/^    needs:[[:space:]]*/, ""); gsub(/[][,]/, " ")
-      n = split($0, a, " "); for (i = 1; i <= n; i++) print a[i]; next }
-    on && /^      - / { sub(/^      - /, ""); print; next }
-    { on = 0 }' | LC_ALL=C sort
-}
-# step <job id> <uses> - the step of a job of library.yml that uses the action, up to the next step.
-step() {
-  job "$1" | awk -v uses="$2" '
-    /^      - / { if (index(block, uses)) printf "%s", block; block = "" }
-    { block = block $0 "\n" }
-    END { if (index(block, uses)) printf "%s", block }'
-}
-
-# result is the single required check, "CI / result". It must report on every run, a failed or
-# cancelled one included: a skipped required check counts as passed. It checks every job before it.
-assert_contains "library.yml's result job runs the result action" "$(job result)" "/.github/actions/result@"
-assert_contains "library.yml's result job runs always()" "$(job result | grep '^    if:')" 'always()'
-assert_eq "result needs every job before it" \
-  "$(awk '/^jobs:/ { on = 1; next } on && /^  [a-z0-9_-]+:[[:space:]]*$/ { sub(/^  /, ""); sub(/:.*/, ""); print }' \
-    .github/workflows/library.yml 2>/dev/null | grep -vx 'result' | LC_ALL=C sort)" \
-  "$(needs result)"
-# result also makes the test card of the run (run-report) from the reports of all the tests: after
-# a red check too, never on a cancelled run, and a broken card does not turn the check red.
-CARD="$(step result /.github/actions/run-report@)"
-assert_contains "library.yml's result job makes the test card" "$CARD" "/.github/actions/run-report@"
-assert_contains "the card is made unless the run was cancelled" "$CARD" 'if: ${{ !cancelled() }}'
-assert_contains "a broken card leaves the check as it is" "$CARD" "continue-on-error: true"
-assert_eq "the card has no job of its own" "" "$(job fails)$(job test-results)"
+for G in $GRAPHS; do
+  # result is the single required check of every repository, "CI / result". It must report on every
+  # run, a failed or cancelled one included: a skipped required check counts as passed. It checks
+  # every job before it.
+  assert_contains "$G.yml's result job runs the result action" "$(job "$G" result)" "/.github/actions/result@"
+  assert_contains "$G.yml's result job runs always()" "$(job "$G" result | grep '^    if:')" 'always()'
+  assert_eq "$G.yml's result needs every job before it" \
+    "$(job_ids "$G" | grep -vx 'result')" "$(needs "$G" result)"
+  # result also makes the test card of the run (run-report) from the reports of all the tests:
+  # after a red check too, never on a cancelled run, and a broken card does not turn the check red.
+  CARD="$(step "$G" result /.github/actions/run-report@)"
+  assert_contains "$G.yml's result job makes the test card" "$CARD" "/.github/actions/run-report@"
+  assert_contains "$G.yml: the card is made unless the run was cancelled" "$CARD" 'if: ${{ !cancelled() }}'
+  assert_contains "$G.yml: a broken card leaves the check as it is" "$CARD" "continue-on-error: true"
+  assert_eq "$G.yml: the card has no job of its own" "" "$(job "$G" fails)$(job "$G" test-results)"
+  # The l10n, docs and release commits carry [azurepipelines skip]: the run skips its gate and
+  # result, so nothing else runs. theme-adapter-demos has no Lint (commented out in Azure).
+  [ "$G" = theme-adapter-demos ] && GATES="options result" || GATES="lint options result"
+  for J in $GATES; do
+    assert_contains "$G.yml's $J job skips on [azurepipelines skip]" \
+      "$(job "$G" "$J" | grep '^    if:')" "[azurepipelines skip]"
+  done
+done
 
 # The test card (run-report) groups the reports by title, the shard suffix left out, and orders them
 # by the product the title starts with; a report goes up as JUnit_<artifact-name>, overwriting one

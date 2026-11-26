@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage (env): NEEDS - toJSON(needs) of the result job of library.yml.
+# Usage (env): NEEDS - toJSON(needs) of the result job of the graph.
 # Fails when a needed job ended as failure or cancelled. A job skipped by its own condition
 # (scr_update, Theme Adapter Demos outside a PR to master) is fine. A failed options job is not: it
 # skips every test job, and without this check the run would go green having tested nothing.

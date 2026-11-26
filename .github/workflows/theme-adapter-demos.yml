@@ -1,0 +1,63 @@
+# The theme-adapter-demos CI run. theme-adapter-demos' .github/workflows/theme-adapter-demos.yml
+# holds only what GitHub reads from the repository itself - triggers, token permissions,
+# concurrency - and calls this workflow from its only job, CI, as the Azure pipeline extended
+# theme-adapter-demos.yml@azurepipelines. A port of azure-pipelines' theme-adapter-demos.yml (keep
+# in sync while it lives), shaped as library.yml: result is the single required status check,
+# "CI / result", and makes the test card of the run. No Lint - commented out in the Azure pipeline -
+# and no SCR Update: the Azure pipeline parses no commit message.
+name: Theme Adapter Demos
+
+on: workflow_call
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+jobs:
+  # The gate of the graph, as in library.yml: it runs on every event - outside a PR its outputs are
+  # {} and "" - so the jobs after it are skipped only when it failed (a bad tag) or the run carries
+  # the marker.
+  options:
+    name: Options
+    if: ${{ !contains(github.event.head_commit.message, '[azurepipelines skip]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      pr_tags: ${{ steps.options.outputs.pr_tags }}
+    steps:
+      - id: options
+        uses: surveyjs/azure-pipelines/.github/actions/options@gha-migration
+
+  # The SCR stage: theme-adapter-demos of the triggering commit (no demos-ref), against
+  # survey-library and survey-creator of their default branches - the Azure resources name no ref -
+  # or their companion PRs from the LIBRARY and CREATOR tags.
+  theme-adapter-demos:
+    name: Theme Adapter Demos
+    needs: options
+    uses: surveyjs/azure-pipelines/.github/workflows/theme-adapter-demos-test.yml@gha-migration
+    with:
+      library-pr: ${{ fromJSON(needs.options.outputs.pr_tags || '{}').LIBRARY || '' }}
+      creator-pr: ${{ fromJSON(needs.options.outputs.pr_tags || '{}').CREATOR || '' }}
+    secrets: inherit
+
+  # The single required status check, "CI / result", as in library.yml: it needs every job above
+  # and reports on every run (always()). Then the test card of the run, from the reports of all the
+  # tests - after a red check too, never on a cancelled run, and a broken card leaves the check as
+  # it is.
+  result:
+    name: result
+    needs:
+      - options
+      - theme-adapter-demos
+    if: ${{ always() && !contains(github.event.head_commit.message, '[azurepipelines skip]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Result
+        uses: surveyjs/azure-pipelines/.github/actions/result@gha-migration
+        with:
+          needs: ${{ toJSON(needs) }}
+      - name: Test Results card
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: surveyjs/azure-pipelines/.github/actions/run-report@gha-migration
