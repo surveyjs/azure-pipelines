@@ -34,7 +34,7 @@ jobs:
           cache: survey-pdf
           # eslint-plugin-surveyjs comes from a git URL (surveyjs/eslint-surveyjs): take its tip
           update: . eslint-plugin-surveyjs
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Lint
         run: npm run lint
 

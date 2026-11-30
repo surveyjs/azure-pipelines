@@ -69,7 +69,7 @@ jobs:
           library-pr: ${{ inputs.library-pr }}
           creator-ref: ${{ inputs.creator-ref }}
           creator-pr: ${{ inputs.creator-pr }}
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Playwright install
         env:
           PLAYWRIGHT_SKIP_BROWSER_GC: "1"

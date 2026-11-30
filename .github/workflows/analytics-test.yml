@@ -50,7 +50,7 @@ jobs:
           pr: ${{ inputs.analytics-pr }}
           library-ref: ${{ inputs.library-ref }}
           library-pr: ${{ inputs.library-pr }}
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       # `npm run test` is a few Vitest runs - every test in UTC, then one in a far time zone - and the
       # config writes JUnit to ./junit.xml in each. Arguments after `--` reach the last run only: it
       # writes its report to runner.temp, and the one of the run before is moved there after it.
@@ -88,7 +88,7 @@ jobs:
           library-ref: ${{ inputs.library-ref }}
           library-pr: ${{ inputs.library-pr }}
           browsers: "true"
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Playwright install
         run: npm run pwinst
       # The e2e tests compare screenshots, and the config has no json reporter. --reporter replaces the

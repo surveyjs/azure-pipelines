@@ -33,7 +33,7 @@ jobs:
           cache: survey-analytics
           # eslint-plugin-surveyjs comes from a git URL (surveyjs/eslint-surveyjs): take its tip
           update: . eslint-plugin-surveyjs
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Lint
         run: npm run lint
 
@@ -75,7 +75,7 @@ jobs:
           library-ref: ${{ github.base_ref || github.ref_name }}
           library-pr: ${{ fromJSON(needs.options.outputs.pr_tags || '{}').LIBRARY || '' }}
           browsers: "true"
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Playwright install
         run: npm run pwinst
       - name: Update SCR
@@ -113,7 +113,7 @@ jobs:
       - name: Push updated screenshots
         env:
           HEAD_REF: ${{ github.head_ref }}
-          TOKEN: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          TOKEN: ${{ secrets.REPOS_ACCESS_TOKEN }}
         run: |
           set -euo pipefail
           echo "::notice::Shadow mode: survey-analytics' Azure pipeline pushes the baselines - the updated screenshots are in the Analytics_SCR_Update artifact"

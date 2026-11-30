@@ -51,7 +51,7 @@ inputs:
     description: Companion survey-creator PR number, or empty
     default: ""
   token:
-    description: PAT (secrets.SURVEYJS_BOT_TOKEN); empty works for everything public
+    description: PAT (secrets.REPOS_ACCESS_TOKEN); empty works for everything public
     default: ""
 runs:
   using: composite

@@ -52,7 +52,7 @@ jobs:
           creator-ui: survey-creator-angular
           example: packages/survey-creator-angular/example/angular-ui
           browsers: "true"
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Install the JUnit reporters
         id: junit-reporters
         uses: surveyjs/azure-pipelines/.github/actions/junit-reporters@gha-migration
@@ -110,7 +110,7 @@ jobs:
           creator-ui: survey-creator-angular
           example: packages/survey-creator-angular/example/angular-ui
           browsers: "true"
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Build Example
         working-directory: packages/survey-creator-angular
         run: npm run build:example:prod
@@ -148,7 +148,7 @@ jobs:
           creator-ui: survey-creator-angular
           example: packages/survey-creator-angular/example/angular-ui
           browsers: "true"
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Build Example
         working-directory: packages/survey-creator-angular
         run: npm run build:example:prod

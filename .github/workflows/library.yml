@@ -35,7 +35,7 @@ jobs:
           cache: survey-library
           # eslint-plugin-surveyjs comes from a git URL (surveyjs/eslint-surveyjs): take its tip
           update: . eslint-plugin-surveyjs
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Lint
         run: npm run lint
 
@@ -71,7 +71,7 @@ jobs:
         with:
           package: survey-react-ui
           browsers: "true"
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Update SCR
         working-directory: packages/survey-react-ui
         run: npm run scr:update -- --workers=100%
@@ -106,7 +106,7 @@ jobs:
       - name: Push updated screenshots
         env:
           HEAD_REF: ${{ github.head_ref }}
-          TOKEN: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          TOKEN: ${{ secrets.REPOS_ACCESS_TOKEN }}
         run: |
           set -euo pipefail
           # The PAT goes to git through the environment only - never into .git/config. The push

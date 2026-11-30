@@ -34,7 +34,7 @@ jobs:
           cache: survey-creator
           # eslint-plugin-surveyjs comes from a git URL (surveyjs/eslint-surveyjs): take its tip
           update: . eslint-plugin-surveyjs
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Lint
         run: npm run lint
 
@@ -75,7 +75,7 @@ jobs:
           creator-ui: survey-creator-react
           example: packages/survey-creator-react/example
           browsers: "true"
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Update SCR
         working-directory: packages/survey-creator-react
         run: npm run test:scr:update -- --workers=100%
@@ -116,7 +116,7 @@ jobs:
       - name: Push updated screenshots
         env:
           HEAD_REF: ${{ github.head_ref }}
-          TOKEN: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          TOKEN: ${{ secrets.REPOS_ACCESS_TOKEN }}
         run: |
           set -euo pipefail
           echo "::notice::Shadow mode: survey-creator's Azure pipeline pushes the baselines - the updated screenshots are in the Creator_SCR_Update artifact"

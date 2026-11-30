@@ -36,7 +36,7 @@ jobs:
           pr: ${{ inputs.pr }}
           package: survey-js-ui
           browsers: "true"
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       # the a11y script pins --reporter dot, so junit is appended back here; a junit reporter
       # given on the command line writes to stdout unless pointed at a file
       - name: Test A11Y
@@ -65,7 +65,7 @@ jobs:
           pr: ${{ inputs.pr }}
           package: survey-js-ui
           browsers: "true"
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Test E2E
         working-directory: packages/survey-js-ui
         run: npm run e2e:ci -- --workers=100%
@@ -91,7 +91,7 @@ jobs:
           pr: ${{ inputs.pr }}
           package: survey-js-ui
           browsers: "true"
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Test SCR
         working-directory: packages/survey-js-ui
         run: npm run scr:ci -- --workers=100%

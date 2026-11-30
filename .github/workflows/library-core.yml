@@ -28,7 +28,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           pr: ${{ inputs.pr }}
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       # `npm run test` is `vitest run && npm run test:types`, so arguments after `--` would go to
       # test:types: the step runs both itself (V3 has no test:types). The junit reporter feeds the
       # test card; explicit reporters drop the github-actions one Vitest adds by itself, and
@@ -64,7 +64,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           pr: ${{ inputs.pr }}
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Check for the converter
         id: converter
         run: |
@@ -79,7 +79,7 @@ jobs:
         with:
           directories: packages/converter
           cache: survey-library
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       # The unit tests and the committed-corpus regression gate (corpus/fidelity.spec.ts), which
       # reads only the snapshots in the repository - no network.
       - name: Tests

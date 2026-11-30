@@ -41,7 +41,7 @@ inputs:
     description: "'true' - install the system libraries of Playwright's Chromium and fonts-ubuntu"
     default: "false"
   token:
-    description: PAT (secrets.SURVEYJS_BOT_TOKEN); empty works for everything public
+    description: PAT (secrets.REPOS_ACCESS_TOKEN); empty works for everything public
     default: ""
 runs:
   using: composite

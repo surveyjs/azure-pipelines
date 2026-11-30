@@ -52,7 +52,7 @@ jobs:
           creator-ui: survey-creator-vue
           example: packages/survey-creator-vue/example
           browsers: "true"
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Build Example
         working-directory: packages/survey-creator-vue
         run: npm run build:example:prod
@@ -91,7 +91,7 @@ jobs:
           creator-ui: survey-creator-vue
           example: packages/survey-creator-vue/example
           browsers: "true"
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Build Example
         working-directory: packages/survey-creator-vue
         run: npm run build:example:prod
@@ -129,7 +129,7 @@ jobs:
           creator-ui: survey-creator-vue
           example: packages/survey-creator-vue/example
           browsers: "true"
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Build Example
         working-directory: packages/survey-creator-vue
         run: npm run build:example:prod

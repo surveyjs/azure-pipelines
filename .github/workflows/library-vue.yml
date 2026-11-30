@@ -37,7 +37,7 @@ jobs:
           package: survey-vue3-ui
           example: "true"
           browsers: "true"
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Build Example
         working-directory: packages/survey-vue3-ui
         run: npm run build:example:prod
@@ -70,7 +70,7 @@ jobs:
           package: survey-vue3-ui
           example: "true"
           browsers: "true"
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Build Example
         working-directory: packages/survey-vue3-ui
         run: npm run build:example:prod
@@ -100,7 +100,7 @@ jobs:
           package: survey-vue3-ui
           example: "true"
           browsers: "true"
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Build Example
         working-directory: packages/survey-vue3-ui
         run: npm run build:example:prod

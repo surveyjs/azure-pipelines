@@ -53,7 +53,7 @@ jobs:
           creator-ui: survey-creator-react
           example: packages/survey-creator-react/example
           browsers: "true"
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Build Example
         working-directory: packages/survey-creator-react/example
         run: npm run build
@@ -110,7 +110,7 @@ jobs:
           creator-ui: survey-creator-react
           example: packages/survey-creator-react/example
           browsers: "true"
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Test E2E
         working-directory: packages/survey-creator-react
         run: npm run e2e:ci -- --workers=100% --shard=${{ matrix.shard }}/2
@@ -149,7 +149,7 @@ jobs:
           creator-ui: survey-creator-react
           example: packages/survey-creator-react/example
           browsers: "true"
-          token: ${{ secrets.SURVEYJS_BOT_TOKEN }}
+          token: ${{ secrets.REPOS_ACCESS_TOKEN }}
       - name: Test SCR${{ matrix.suite == 'scr:legacy' && ' Legacy' || '' }}
         working-directory: packages/survey-creator-react
         run: npm run test:${{ matrix.suite }}:ci -- --workers=100% --shard=${{ matrix.shard }}/2
