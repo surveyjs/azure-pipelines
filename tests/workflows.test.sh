@@ -77,12 +77,14 @@ for G in library creator analytics; do
 done
 # The push starts a new run of the PR, and the caller's concurrency cancels this one: the push is
 # the last step, after the artifact upload, or that upload is lost.
-assert_not_contains "library.yml: SCR Update pushes - no SHADOW-OFF left in it" "$(job library scr-update)" "SHADOW-OFF"
-assert_contains "library.yml: SCR Update pushes in its last step" \
-  "$(last_step library scr-update)" 'git push --no-verify origin "HEAD:$HEAD_REF"'
-# survey-creator and survey-analytics are in the shadow: their Azure pipelines push the baselines,
-# so the push of the GitHub run is commented out (# SHADOW-OFF:) until the switch.
-for G in creator analytics; do
+for G in library creator; do
+  assert_not_contains "$G.yml: SCR Update pushes - no SHADOW-OFF left in it" "$(job "$G" scr-update)" "SHADOW-OFF"
+  assert_contains "$G.yml: SCR Update pushes in its last step" \
+    "$(last_step "$G" scr-update)" 'git push --no-verify origin "HEAD:$HEAD_REF"'
+done
+# survey-analytics is in the shadow: its Azure pipeline pushes the baselines, so the push of the
+# GitHub run is commented out (# SHADOW-OFF:) until the switch.
+for G in analytics; do
   assert_contains "$G.yml: SCR Update's last step is the push, off in the shadow" \
     "$(last_step "$G" scr-update)" '# SHADOW-OFF: git push --no-verify origin "HEAD:$HEAD_REF"'
   assert_eq "$G.yml: SCR Update pushes nothing in the shadow" "" \

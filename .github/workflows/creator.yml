@@ -55,9 +55,8 @@ jobs:
 
   # Port of the "SCR Update" job of templates/creator/react/test.yml (keep in sync while it lives).
   # With [scr_update] in the commit message the test jobs are skipped, and this is the only thing
-  # that runs. In the shadow - while survey-creator's Azure pipeline pushes the baselines - the push
-  # is off (# SHADOW-OFF:): the updated screenshots go up as an artifact only. Once on, the push
-  # starts a new run of the PR and so cancels this one (the caller's concurrency).
+  # that runs. It pushes the updated screenshots to the PR branch, which starts a new run of the PR
+  # and so cancels this one (the caller's concurrency).
   scr-update:
     name: SCR Update
     needs: options
@@ -91,18 +90,16 @@ jobs:
           git config user.email "surveyjs.org@gmail.com"
           git config user.name "surveyjsdeveloper"
           git add screenshotTests screenshotLegacyTests
-          # The new baselines, for review - collected before the rebase: when the Azure pipeline
-          # has pushed its own baselines first, the rebase conflicts on every screenshot whose
-          # pixels differ, and these are the ones the shadow run is for.
-          mkdir -p "$RUNNER_TEMP/scr-update"
-          git diff --cached --name-only --diff-filter=AM | while IFS= read -r F; do
-            mkdir -p "$RUNNER_TEMP/scr-update/$(dirname "$F")"
-            cp "$F" "$RUNNER_TEMP/scr-update/$F"
-          done
           TOTAL="$(git diff --cached --name-only | wc -l | tr -d ' ')"
           git commit --allow-empty -m "updated $TOTAL screenshots" --no-verify
           git fetch origin "$HEAD_REF"
           git rebase --onto "origin/$HEAD_REF" HEAD~1
+          # The new baselines, for review.
+          mkdir -p "$RUNNER_TEMP/scr-update"
+          git diff --name-only --diff-filter=AM HEAD~1 HEAD -- screenshotTests screenshotLegacyTests | while IFS= read -r F; do
+            mkdir -p "$RUNNER_TEMP/scr-update/$(dirname "$F")"
+            cp "$F" "$RUNNER_TEMP/scr-update/$F"
+          done
       - name: Publish updated screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -119,12 +116,11 @@ jobs:
           TOKEN: ${{ secrets.REPOS_ACCESS_TOKEN }}
         run: |
           set -euo pipefail
-          echo "::notice::Shadow mode: survey-creator's Azure pipeline pushes the baselines - the updated screenshots are in the Creator_SCR_Update artifact"
           # The PAT goes to git through the environment only - never into .git/config. The push
           # must be the PAT's: a push with the workflow token would not start a new CI run.
-          # SHADOW-OFF: AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
-          # SHADOW-OFF: export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" GIT_CONFIG_VALUE_0="$AUTH"
-          # SHADOW-OFF: git push --no-verify origin "HEAD:$HEAD_REF"
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" GIT_CONFIG_VALUE_0="$AUTH"
+          git push --no-verify origin "HEAD:$HEAD_REF"
 
   # The Creator*Build stages: survey-creator of the triggering commit (no creator-ref), with
   # survey-library of the branch the PR targets, or its companion PR from the LIBRARY tag.
